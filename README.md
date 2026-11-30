@@ -5,7 +5,9 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 ## Project status
 
 **Current phase:** R0 — Engineering Bootstrap  
-**Current work package:** R0-01 — Repository Bootstrap (in progress)
+**Completed work package:** R0-01 — Repository Bootstrap (DONE)
+
+**Current work package:** R0-02 — Engineering Tooling (in progress)
 
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
@@ -222,3 +224,24 @@ Framework documentation and skills are technical references. They must not overr
 5. Commit and push only authorized changes.
 
 Keep `package-lock.json` under version control. Do not commit dependencies, build outputs, coverage reports, secrets, or local database backups.
+
+## Environment Configuration
+
+Environment variables are managed separately for each workspace.
+
+### Backend — `apps/api/.env`
+
+| Variable | Default value | Description |
+| --- | --- | --- |
+| `NODE_ENV` | `development` | Application environment: development, test, or production. |
+| `PORT` | `3000` | Backend HTTP port. |
+
+### Frontend — `apps/web/.env`
+
+| Variable | Local value | Description |
+|---|---|---|
+| `VITE_API_BASE_URL` | `http://localhost:3000` | Backend API base URL. |
+
+Create local `.env` files manually when needed. This project documents its environment variables in README.md instead of maintaining `.env.example` files.
+
+Never commit actual environment files or credentials. Variables prefixed with `VITE_` must not contain secrets.
