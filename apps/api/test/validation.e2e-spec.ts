@@ -1,4 +1,10 @@
-import { Body, Controller, Post } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Post,
+  ValidationPipe,
+} from '@nestjs/common';
 import type { INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { IsBoolean, IsDefined, IsInt, IsString } from 'class-validator';
@@ -34,7 +40,61 @@ class ValidationTestController {
 describe('Global ValidationPipe (e2e)', () => {
   let app: INestApplication<App>;
   let controller: ValidationTestController;
+  let validationPipe: ValidationPipe;
   const validPayload = { label: 'validation-fixture', count: 7, enabled: true };
+  const missingFields = [
+    { field: 'label', payload: { count: 7, enabled: true } },
+    { field: 'count', payload: { label: 'validation-fixture', enabled: true } },
+    { field: 'enabled', payload: { label: 'validation-fixture', count: 7 } },
+  ];
+  const invalidTypes = [
+    { field: 'label', value: {}, message: 'label must be a string' },
+    { field: 'count', value: null, message: 'count must be an integer number' },
+    { field: 'enabled', value: [], message: 'enabled must be a boolean value' },
+  ];
+
+  function expectValidationError(response: request.Response): void {
+    const body: unknown = response.body;
+    if (typeof body !== 'object' || body === null) {
+      throw new Error('Expected a validation error object');
+    }
+    expect(Object.keys(body).sort()).toEqual(
+      ['statusCode', 'code', 'message', 'timestamp', 'requestId'].sort(),
+    );
+    expect(body).toEqual({
+      statusCode: 400,
+      code: 'BAD_REQUEST',
+      message: 'Invalid request',
+      timestamp: expect.stringMatching(
+        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+      ),
+      requestId: expect.stringMatching(
+        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+      ),
+    });
+    if (!('timestamp' in body) || typeof body.timestamp !== 'string') {
+      throw new Error('Expected an ISO timestamp');
+    }
+    expect(new Date(body.timestamp).toISOString()).toBe(body.timestamp);
+    expect(body).toHaveProperty('requestId', response.headers['x-request-id']);
+    expect(response.status).toBe(400);
+  }
+
+  async function pipeError(payload: unknown): Promise<unknown> {
+    try {
+      await validationPipe.transform(payload, {
+        type: 'body',
+        metatype: ValidationTestDto,
+      });
+    } catch (exception: unknown) {
+      expect(exception).toBeInstanceOf(BadRequestException);
+      if (exception instanceof BadRequestException) {
+        return exception.getResponse();
+      }
+      throw exception;
+    }
+    throw new Error('Expected the registered ValidationPipe to reject input');
+  }
 
   beforeEach(async () => {
     const moduleFixture = await Test.createTestingModule({
@@ -43,7 +103,22 @@ describe('Global ValidationPipe (e2e)', () => {
 
     controller = moduleFixture.get(ValidationTestController);
     app = moduleFixture.createNestApplication<INestApplication<App>>();
-    configureApp(app);
+    const registration = vi.spyOn(app, 'useGlobalPipes');
+    try {
+      configureApp(app);
+      expect(registration).toHaveBeenCalledTimes(1);
+      const pipes: readonly unknown[] = registration.mock.calls.flat();
+      expect(pipes).toHaveLength(1);
+      const pipe = pipes[0];
+      if (!(pipe instanceof ValidationPipe)) {
+        throw new Error(
+          'Expected the actual globally registered ValidationPipe',
+        );
+      }
+      validationPipe = pipe;
+    } finally {
+      registration.mockRestore();
+    }
     await app.init();
   });
 
@@ -60,46 +135,26 @@ describe('Global ValidationPipe (e2e)', () => {
     expect(controller.received).toEqual([validPayload]);
   });
 
-  it.each([
-    { field: 'label', payload: { count: 7, enabled: true } },
-    { field: 'count', payload: { label: 'validation-fixture', enabled: true } },
-    { field: 'enabled', payload: { label: 'validation-fixture', count: 7 } },
-  ])(
+  it.each(missingFields)(
     'VT-02: rejects a missing required $field with HTTP 400',
-    async ({ field, payload }) => {
+    async ({ payload }) => {
       const response = await request(app.getHttpServer())
         .post('/validation-fixture')
         .send(payload)
         .expect(400);
-      const body: unknown = response.body;
-
-      expect(body).toMatchObject({
-        statusCode: 400,
-        message: expect.arrayContaining([
-          `${field} should not be null or undefined`,
-        ]),
-      });
+      expectValidationError(response);
       expect(controller.received).toHaveLength(0);
     },
   );
 
-  it.each([
-    { field: 'label', value: {}, message: 'label must be a string' },
-    { field: 'count', value: null, message: 'count must be an integer number' },
-    { field: 'enabled', value: [], message: 'enabled must be a boolean value' },
-  ])(
+  it.each(invalidTypes)(
     'VT-03: rejects an invalid $field type with HTTP 400',
-    async ({ field, value, message }) => {
+    async ({ field, value }) => {
       const response = await request(app.getHttpServer())
         .post('/validation-fixture')
         .send({ ...validPayload, [field]: value })
         .expect(400);
-      const body: unknown = response.body;
-
-      expect(body).toMatchObject({
-        statusCode: 400,
-        message: expect.arrayContaining([message]),
-      });
+      expectValidationError(response);
       expect(controller.received).toHaveLength(0);
     },
   );
@@ -109,12 +164,7 @@ describe('Global ValidationPipe (e2e)', () => {
       .post('/validation-fixture')
       .send({ ...validPayload, extra: 'unexpected' })
       .expect(400);
-    const body: unknown = response.body;
-
-    expect(body).toMatchObject({
-      statusCode: 400,
-      message: ['property extra should not exist'],
-    });
+    expectValidationError(response);
     expect(controller.received).toHaveLength(0);
   });
 
@@ -144,11 +194,12 @@ describe('Global ValidationPipe (e2e)', () => {
   ])(
     'VT-06: does not implicitly convert $conversion',
     async ({ field, value }) => {
-      await request(app.getHttpServer())
+      const response = await request(app.getHttpServer())
         .post('/validation-fixture')
         .send({ ...validPayload, [field]: value })
         .expect(400);
 
+      expectValidationError(response);
       expect(controller.received).toHaveLength(0);
     },
   );
@@ -167,20 +218,69 @@ describe('Global ValidationPipe (e2e)', () => {
       .post('/validation-fixture')
       .send(payload)
       .expect(400);
-    const body: unknown = response.body;
-
-    expect(body).toEqual({
-      statusCode: 400,
-      error: 'Bad Request',
-      message: expect.arrayContaining([
-        'label must be a string',
-        'property extra should not exist',
-      ]),
-    });
+    expectValidationError(response);
     for (const sensitiveValue of [password, token, rawMarker]) {
       expect(response.text).not.toContain(sensitiveValue);
     }
     expect(response.text).not.toContain(JSON.stringify(payload));
     expect(controller.received).toHaveLength(0);
+  });
+
+  describe('IP-02: constraint messages from the registered pipe', () => {
+    it.each(missingFields)(
+      'preserves the required $field message',
+      async ({ field, payload }) => {
+        const body = await pipeError(payload);
+        expect(body).toMatchObject({
+          statusCode: 400,
+          message: expect.arrayContaining([
+            `${field} should not be null or undefined`,
+          ]),
+        });
+      },
+    );
+
+    it.each(invalidTypes)(
+      'preserves the invalid $field type message',
+      async ({ field, value, message }) => {
+        const body = await pipeError({ ...validPayload, [field]: value });
+        expect(body).toMatchObject({
+          statusCode: 400,
+          message: expect.arrayContaining([message]),
+        });
+      },
+    );
+
+    it('preserves the whitelist constraint message', async () => {
+      const body = await pipeError({ ...validPayload, extra: 'unexpected' });
+      expect(body).toMatchObject({
+        statusCode: 400,
+        message: ['property extra should not exist'],
+      });
+    });
+
+    it('preserves constraint evidence without exposing synthetic sensitive input', async () => {
+      const password = 'synthetic-password-ET03';
+      const token = 'synthetic-token-ET03';
+      const rawMarker = 'synthetic-raw-request-ET03';
+      const payload = {
+        ...validPayload,
+        label: { password, token },
+        extra: { rawMarker },
+      };
+      const body = await pipeError(payload);
+      expect(body).toEqual({
+        statusCode: 400,
+        error: 'Bad Request',
+        message: expect.arrayContaining([
+          'label must be a string',
+          'property extra should not exist',
+        ]),
+      });
+      for (const sensitiveValue of [password, token, rawMarker]) {
+        expect(JSON.stringify(body)).not.toContain(sensitiveValue);
+      }
+      expect(JSON.stringify(body)).not.toContain(JSON.stringify(payload));
+    });
   });
 });
