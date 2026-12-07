@@ -8,16 +8,19 @@ import type { RequestIdContext } from '../middleware/request-id.middleware.js';
 const errorMapping: Readonly<
   Partial<Record<number, Pick<ErrorResponse, 'code' | 'message'>>>
 > = {
-  400: { code: 'BAD_REQUEST', message: 'Invalid request' },
-  401: { code: 'UNAUTHORIZED', message: 'Authentication required' },
-  403: { code: 'FORBIDDEN', message: 'Access denied' },
-  404: { code: 'NOT_FOUND', message: 'Resource not found' },
-  409: { code: 'CONFLICT', message: 'Resource conflict' },
-  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Request payload too large' },
-  422: { code: 'UNPROCESSABLE_ENTITY', message: 'Unable to process request' },
-  429: { code: 'TOO_MANY_REQUESTS', message: 'Too many requests' },
-  500: { code: 'INTERNAL_SERVER_ERROR', message: 'Internal server error' },
-  503: { code: 'SERVICE_UNAVAILABLE', message: 'Service unavailable' },
+  400: { code: 'BAD_REQUEST', message: 'Dữ liệu yêu cầu không hợp lệ.' },
+  401: { code: 'UNAUTHORIZED', message: 'Yêu cầu xác thực.' },
+  403: { code: 'FORBIDDEN', message: 'Bạn không có quyền truy cập.' },
+  404: { code: 'NOT_FOUND', message: 'Không tìm thấy tài nguyên.' },
+  409: { code: 'CONFLICT', message: 'Xung đột dữ liệu.' },
+  413: { code: 'PAYLOAD_TOO_LARGE', message: 'Dữ liệu yêu cầu quá lớn.' },
+  422: { code: 'UNPROCESSABLE_ENTITY', message: 'Không thể xử lý yêu cầu.' },
+  429: { code: 'TOO_MANY_REQUESTS', message: 'Quá nhiều yêu cầu.' },
+  500: { code: 'INTERNAL_SERVER_ERROR', message: 'Đã xảy ra lỗi hệ thống.' },
+  503: {
+    code: 'SERVICE_UNAVAILABLE',
+    message: 'Dịch vụ tạm thời không khả dụng.',
+  },
 };
 
 const uuidV4Pattern =
@@ -69,7 +72,7 @@ export class GlobalExceptionFilter implements ExceptionFilter<unknown> {
 
     const error = errorMapping[statusCode] ?? {
       code: 'HTTP_ERROR',
-      message: 'Request failed',
+      message: 'Yêu cầu thất bại.',
     };
     const rawMethod = request.method;
     const method =

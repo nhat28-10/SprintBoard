@@ -64,7 +64,7 @@ describe('Global ValidationPipe (e2e)', () => {
     expect(body).toEqual({
       statusCode: 400,
       code: 'BAD_REQUEST',
-      message: 'Invalid request',
+      message: 'Dữ liệu yêu cầu không hợp lệ.',
       timestamp: expect.stringMatching(
         /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
       ),

@@ -40,7 +40,7 @@ function expectErrorResponse(
   fixture: ReturnType<typeof createFixture>,
   statusCode = 500,
   code = 'INTERNAL_SERVER_ERROR',
-  message = 'Internal server error',
+  message = 'Đã xảy ra lỗi hệ thống.',
 ): ErrorResponse {
   const { request, response } = fixture;
   const body = response.json.mock.calls[0]?.[0];
@@ -125,16 +125,16 @@ describe('GlobalExceptionFilter', () => {
   }
 
   it.each([
-    [400, 'BAD_REQUEST', 'Invalid request'],
-    [401, 'UNAUTHORIZED', 'Authentication required'],
-    [403, 'FORBIDDEN', 'Access denied'],
-    [404, 'NOT_FOUND', 'Resource not found'],
-    [409, 'CONFLICT', 'Resource conflict'],
-    [413, 'PAYLOAD_TOO_LARGE', 'Request payload too large'],
-    [422, 'UNPROCESSABLE_ENTITY', 'Unable to process request'],
-    [429, 'TOO_MANY_REQUESTS', 'Too many requests'],
-    [500, 'INTERNAL_SERVER_ERROR', 'Internal server error'],
-    [503, 'SERVICE_UNAVAILABLE', 'Service unavailable'],
+    [400, 'BAD_REQUEST', 'Dữ liệu yêu cầu không hợp lệ.'],
+    [401, 'UNAUTHORIZED', 'Yêu cầu xác thực.'],
+    [403, 'FORBIDDEN', 'Bạn không có quyền truy cập.'],
+    [404, 'NOT_FOUND', 'Không tìm thấy tài nguyên.'],
+    [409, 'CONFLICT', 'Xung đột dữ liệu.'],
+    [413, 'PAYLOAD_TOO_LARGE', 'Dữ liệu yêu cầu quá lớn.'],
+    [422, 'UNPROCESSABLE_ENTITY', 'Không thể xử lý yêu cầu.'],
+    [429, 'TOO_MANY_REQUESTS', 'Quá nhiều yêu cầu.'],
+    [500, 'INTERNAL_SERVER_ERROR', 'Đã xảy ra lỗi hệ thống.'],
+    [503, 'SERVICE_UNAVAILABLE', 'Dịch vụ tạm thời không khả dụng.'],
   ] satisfies [number, string, string][])(
     'should map HTTP %i to %s with the exact response contract',
     (status, code, message) => {
@@ -153,7 +153,7 @@ describe('GlobalExceptionFilter', () => {
 
       filter.catch(new HttpException(syntheticSecret, status), fixture.host);
 
-      expectErrorResponse(fixture, status, 'HTTP_ERROR', 'Request failed');
+      expectErrorResponse(fixture, status, 'HTTP_ERROR', 'Yêu cầu thất bại.');
     },
   );
 
@@ -184,7 +184,12 @@ describe('GlobalExceptionFilter', () => {
 
     filter.catch(exception, fixture.host);
 
-    expectErrorResponse(fixture, 400, 'BAD_REQUEST', 'Invalid request');
+    expectErrorResponse(
+      fixture,
+      400,
+      'BAD_REQUEST',
+      'Dữ liệu yêu cầu không hợp lệ.',
+    );
     expect(getResponse).not.toHaveBeenCalled();
   });
 
@@ -197,7 +202,12 @@ describe('GlobalExceptionFilter', () => {
 
     filter.catch(exception, fixture.host);
 
-    expectErrorResponse(fixture, 403, 'FORBIDDEN', 'Access denied');
+    expectErrorResponse(
+      fixture,
+      403,
+      'FORBIDDEN',
+      'Bạn không có quyền truy cập.',
+    );
   });
 
   it.each([
@@ -252,7 +262,7 @@ describe('GlobalExceptionFilter', () => {
       }),
       status: 400,
       code: 'BAD_REQUEST',
-      message: 'Invalid request',
+      message: 'Dữ liệu yêu cầu không hợp lệ.',
     },
     {
       label: 'oversized body',
@@ -266,7 +276,7 @@ describe('GlobalExceptionFilter', () => {
       }),
       status: 413,
       code: 'PAYLOAD_TOO_LARGE',
-      message: 'Request payload too large',
+      message: 'Dữ liệu yêu cầu quá lớn.',
     },
   ])(
     'should preserve $status for $label normalized by the installed adapter',
@@ -458,8 +468,8 @@ describe('GlobalExceptionFilter', () => {
 
   describe('structured logging', () => {
     it.each([
-      [403, 'FORBIDDEN', 'Access denied'],
-      [429, 'TOO_MANY_REQUESTS', 'Too many requests'],
+      [403, 'FORBIDDEN', 'Bạn không có quyền truy cập.'],
+      [429, 'TOO_MANY_REQUESTS', 'Quá nhiều yêu cầu.'],
     ] satisfies [number, string, string][])(
       'should warn exactly once for HTTP %i with only approved metadata',
       (status, code, message) => {
@@ -473,9 +483,9 @@ describe('GlobalExceptionFilter', () => {
     );
 
     it.each([
-      [500, 'INTERNAL_SERVER_ERROR', 'Internal server error'],
-      [503, 'SERVICE_UNAVAILABLE', 'Service unavailable'],
-      [599, 'HTTP_ERROR', 'Request failed'],
+      [500, 'INTERNAL_SERVER_ERROR', 'Đã xảy ra lỗi hệ thống.'],
+      [503, 'SERVICE_UNAVAILABLE', 'Dịch vụ tạm thời không khả dụng.'],
+      [599, 'HTTP_ERROR', 'Yêu cầu thất bại.'],
     ] satisfies [number, string, string][])(
       'should log error exactly once for HTTP %i',
       (status, code, message) => {

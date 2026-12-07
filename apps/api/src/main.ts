@@ -13,10 +13,11 @@ async function bootstrap() {
       logLevels: ['log', 'warn', 'error', 'fatal'],
     }),
   });
-  configureApp(app);
-
   const configService =
     app.get<ConfigService<EnvironmentVariables>>(ConfigService);
+
+  const nodeEnvironment = configService.getOrThrow('NODE_ENV', { infer: true });
+  configureApp(app, nodeEnvironment);
 
   const port = configService.getOrThrow('PORT', { infer: true });
 

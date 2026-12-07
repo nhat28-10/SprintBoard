@@ -256,17 +256,17 @@ describe('Exception handling and JSON logs (e2e)', () => {
   });
 
   it.each([
-    [400, 'BAD_REQUEST', 'Invalid request'],
-    [401, 'UNAUTHORIZED', 'Authentication required'],
-    [403, 'FORBIDDEN', 'Access denied'],
-    [404, 'NOT_FOUND', 'Resource not found'],
-    [409, 'CONFLICT', 'Resource conflict'],
-    [413, 'PAYLOAD_TOO_LARGE', 'Request payload too large'],
-    [422, 'UNPROCESSABLE_ENTITY', 'Unable to process request'],
-    [429, 'TOO_MANY_REQUESTS', 'Too many requests'],
-    [500, 'INTERNAL_SERVER_ERROR', 'Internal server error'],
-    [503, 'SERVICE_UNAVAILABLE', 'Service unavailable'],
-    [418, 'HTTP_ERROR', 'Request failed'],
+    [400, 'BAD_REQUEST', 'Dữ liệu yêu cầu không hợp lệ.'],
+    [401, 'UNAUTHORIZED', 'Yêu cầu xác thực.'],
+    [403, 'FORBIDDEN', 'Bạn không có quyền truy cập.'],
+    [404, 'NOT_FOUND', 'Không tìm thấy tài nguyên.'],
+    [409, 'CONFLICT', 'Xung đột dữ liệu.'],
+    [413, 'PAYLOAD_TOO_LARGE', 'Dữ liệu yêu cầu quá lớn.'],
+    [422, 'UNPROCESSABLE_ENTITY', 'Không thể xử lý yêu cầu.'],
+    [429, 'TOO_MANY_REQUESTS', 'Quá nhiều yêu cầu.'],
+    [500, 'INTERNAL_SERVER_ERROR', 'Đã xảy ra lỗi hệ thống.'],
+    [503, 'SERVICE_UNAVAILABLE', 'Dịch vụ tạm thời không khả dụng.'],
+    [418, 'HTTP_ERROR', 'Yêu cầu thất bại.'],
   ] satisfies [number, string, string][])(
     'EX-01/03/07: preserves HTTP %i with its safe contract and log policy',
     async (status, code, message) => {
@@ -304,7 +304,7 @@ describe('Exception handling and JSON logs (e2e)', () => {
       response,
       500,
       'INTERNAL_SERVER_ERROR',
-      'Internal server error',
+      'Đã xảy ra lỗi hệ thống.',
     );
     expectLog('error', 500, 'INTERNAL_SERVER_ERROR', body.requestId);
     const output = [...stdout, ...stderr, response.text].join('');
@@ -344,7 +344,7 @@ describe('Exception handling and JSON logs (e2e)', () => {
       response,
       400,
       'BAD_REQUEST',
-      'Invalid request',
+      'Dữ liệu yêu cầu không hợp lệ.',
     );
     expectMiddlewareBeforeFilter(body.requestId);
     expect(httpLogs()).toHaveLength(0);
@@ -362,7 +362,7 @@ describe('Exception handling and JSON logs (e2e)', () => {
       response,
       413,
       'PAYLOAD_TOO_LARGE',
-      'Request payload too large',
+      'Dữ liệu yêu cầu quá lớn.',
     );
     expectMiddlewareBeforeFilter(body.requestId);
     expect(httpLogs()).toHaveLength(0);
@@ -376,7 +376,7 @@ describe('Exception handling and JSON logs (e2e)', () => {
       .get(`/unknown-${secrets.url}`)
       .query({ token: secrets.token })
       .expect(404);
-    expectContract(response, 404, 'NOT_FOUND', 'Resource not found');
+    expectContract(response, 404, 'NOT_FOUND', 'Không tìm thấy tài nguyên.');
     expect(httpLogs()).toHaveLength(0);
     const output = [...stdout, ...stderr, response.text].join('');
     expect(output).not.toContain(secrets.url);
@@ -430,14 +430,24 @@ describe('Exception handling and JSON logs (e2e)', () => {
         const response = await request(productionApp.getHttpServer())
           .get(path)
           .expect(404);
-        expectContract(response, 404, 'NOT_FOUND', 'Resource not found');
+        expectContract(
+          response,
+          404,
+          'NOT_FOUND',
+          'Không tìm thấy tài nguyên.',
+        );
       }
       for (const path of ['/exception-fixture/body', '/validation-fixture']) {
         const response = await request(productionApp.getHttpServer())
           .post(path)
           .send({})
           .expect(404);
-        expectContract(response, 404, 'NOT_FOUND', 'Resource not found');
+        expectContract(
+          response,
+          404,
+          'NOT_FOUND',
+          'Không tìm thấy tài nguyên.',
+        );
       }
       expect(httpLogs()).toHaveLength(0);
     } finally {

@@ -29,5 +29,10 @@
   ],
   "devDependencies": {
     "concurrently": "^10.0.7"
+  },
+  "overrides": {
+    "@nestjs/cli": {
+      "minimatch": "11.0.10"
+    }
   }
 }
