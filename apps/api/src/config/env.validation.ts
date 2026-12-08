@@ -1,13 +1,13 @@
 export type NodeEnvironment = 'development' | 'test' | 'production';
 
-export interface EnvironmentVariables extends Record<string, unknown> {
+export interface EnvironmentVariables {
   NODE_ENV: NodeEnvironment;
   PORT: number;
 }
 
 export function validateEnvironment(
   config: Record<string, unknown>,
-): EnvironmentVariables {
+): EnvironmentVariables & Record<string, unknown> {
   const nodeEnvironment =
     config.NODE_ENV === undefined ? 'development' : config.NODE_ENV;
 

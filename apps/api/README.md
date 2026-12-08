@@ -23,13 +23,11 @@
 
 ## Description
 
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
+SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. R0 and R0-02 remain in progress; ET-06 requires final sign-off. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
 
 ## Project setup
 
-```bash
-$ npm install
-```
+Install dependencies from the repository root using `npm ci` and the single root lockfile. See the [root README](../../README.md) for environment variables and workspace commands. No database setup is needed for the current foundation.
 
 ## Compile and run the project
 
@@ -46,6 +44,8 @@ $ npm run start:prod
 
 ## Run tests
 
+The backend uses Vitest and Supertest. Tests cover the scaffold, environment validation, request validation, exception handling, request IDs, JSON logs and Swagger exposure/contracts. ET-05 evidence records 175 unit and 98 E2E tests; the 100% unit coverage applies to five measured files, not the entire backend. Run affected suites and avoid duplicating unit runs through both `test` and `test:cov`.
+
 ```bash
 # unit tests
 $ npm run test
@@ -57,51 +57,34 @@ $ npm run test:e2e
 $ npm run test:cov
 ```
 
-## Deployment
+## Quality checks
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
-
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+Run from `apps/api`, or use the corresponding root workspace aliases:
 
 ```bash
-$ npm install -g @nestjs/mau
-$ mau deploy
+npm run typecheck
+npm run lint
+npm run format:check
+npm run build
 ```
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+Typecheck covers production source, unit tests, E2E tests and both Vitest configuration files without emitting JavaScript or declarations. Oxlint uses type information and rejects errors and warnings over the same source/test/configuration scope. Validation commands do not fix files automatically.
 
-## Observability
+`npm run format` writes formatting changes; `npm run format:check` checks without writing. Both target `src/**/*.ts`, `test/**/*.ts` and `vitest.config*.ts`.
 
-In production applications, observability is essential for understanding how your system behaves, detecting issues early, and maintaining reliable performance.
+TypeScript retains NodeNext, ESM, decorator metadata, strict mode, `skipLibCheck` and the existing `strictPropertyInitialization: false` setting for DTOs. Keep runtime imports for injected classes and DTO decorator metadata. Do not use unsafe assertions or suppression comments to bypass checking. `@ts-ignore` and `@ts-nocheck` are prohibited. `@ts-expect-error` requires a description and a justified negative type test or an explicitly approved exception; the description alone is not authorization.
 
-[NestJS Observe](https://observe.nestjs.com) automatically instruments your NestJS application, giving you deep visibility into your system with minimal setup:
+## API documentation
 
-- **Distributed tracing:** Follow requests across services and understand how they flow through your system.
-- **Waterfall analysis:** Visualize request execution and identify slow operations, bottlenecks, and unexpected delays.
-- **Performance analysis:** Analyze application performance in real time and quickly pinpoint areas that need optimization.
-- **Metrics:** Track key application and infrastructure metrics to understand system health and performance trends.
-- **Logging:** Centralize and correlate logs with traces and other telemetry to make debugging easier.
-- **Error tracking:** Detect errors quickly and investigate their root causes with the surrounding context.
-- **SLA monitoring:** Track service-level objectives and identify when your application is approaching or exceeding defined thresholds.
-- **Alarms and alerts:** Set up alerts for critical errors, performance degradation, SLA violations, and other anomalies so your team can react quickly.
+Development/test expose Swagger UI at `/api/docs` and OpenAPI JSON at `/api/docs-json`, using OpenAPI 3.0.x and document version `0.1.0`. Production does not mount documentation routes or assets; YAML is not exposed. The JWT bearer scheme is documentation only, with no global security requirement or implemented authentication.
 
-To add it to this project, run this and approve the code it prints at [observe.nestjs.com/link](https://observe.nestjs.com/link) - signing up for free if you have no account:
+The public `GET /` returns HTTP 200, `Hello World!`, `text/plain; charset=utf-8` and an `x-request-id` UUID v4. The error contract retains `statusCode`, `code`, `message`, `timestamp` and `requestId`; user-facing messages are Vietnamese and field names/error codes remain English.
 
-```bash
-$ npx @nestjs/observe link
-```
+## Deployment and observability
 
-It installs `@nestjs/observe`, wires it into `AppModule` and `main.ts`, and writes the app key and secret into `.env`, which every `nest start` script (`start`, `start:dev`, `start:debug`) then loads. In production, set `OBSERVE_APP_KEY` and `OBSERVE_APP_SECRET` in the environment instead.
+Deployment requires separate project-owner authorization. Mau tooling and its deployment script were removed during ET-05; do not reinstall them or run deployment commands as part of local quality checks. NestJS Observe is not approved for SprintBoard: do not install, link or configure it, or send external telemetry. Follow the project logging conventions and the [backend agent instructions](AGENTS.md).
 
-Or do it by hand:
-
-```bash
-$ npm install @nestjs/observe
-```
-
-Then follow the [setup guide](https://docs.nestjs.com/observability/sdk) - it takes a single import and an app key.
-
-The free plan needs no payment details and covers 300,000 events a month. You can also browse the [live demo](https://www.observe-demo.nestjs.com/dashboard) first - the whole dashboard over a busy service's data, with nothing to install.
+Prisma remains DESIGN ONLY. MiniJira is protected and must not be accessed without separate authorization. R0 completion is subject to DEC-02A: validate the baseline on an isolated database and obtain separate approval before registering it on MiniJira. Engineering-tooling completion does not satisfy those database gates.
 
 ## Resources
 
@@ -110,8 +93,6 @@ Check out a few resources that may come in handy when working with NestJS:
 - Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
 - For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
 - To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Auto-instrument your application with [NestJS Observe](https://observe.nestjs.com). Distributed tracing, metrics, and logging made easy. Error tracking and performance monitoring for your NestJS applications.
 - Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
 - Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
 - To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).

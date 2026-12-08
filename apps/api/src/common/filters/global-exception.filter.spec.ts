@@ -52,12 +52,14 @@ function expectErrorResponse(
   expect(Object.keys(body).sort()).toEqual(
     ['statusCode', 'code', 'message', 'timestamp', 'requestId'].sort(),
   );
+  const timestampMatcher: unknown = expect.any(String);
+  const requestIdMatcher: unknown = expect.stringMatching(uuidV4Pattern);
   expect(body).toEqual({
     statusCode,
     code,
     message,
-    timestamp: expect.any(String),
-    requestId: expect.stringMatching(uuidV4Pattern),
+    timestamp: timestampMatcher,
+    requestId: requestIdMatcher,
   });
   expect(body.timestamp).toMatch(
     /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,

@@ -61,16 +61,18 @@ describe('Global ValidationPipe (e2e)', () => {
     expect(Object.keys(body).sort()).toEqual(
       ['statusCode', 'code', 'message', 'timestamp', 'requestId'].sort(),
     );
+    const timestampMatcher: unknown = expect.stringMatching(
+      /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
+    );
+    const requestIdMatcher: unknown = expect.stringMatching(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
+    );
     expect(body).toEqual({
       statusCode: 400,
       code: 'BAD_REQUEST',
       message: 'Dữ liệu yêu cầu không hợp lệ.',
-      timestamp: expect.stringMatching(
-        /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/,
-      ),
-      requestId: expect.stringMatching(
-        /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i,
-      ),
+      timestamp: timestampMatcher,
+      requestId: requestIdMatcher,
     });
     if (!('timestamp' in body) || typeof body.timestamp !== 'string') {
       throw new Error('Expected an ISO timestamp');
@@ -231,11 +233,12 @@ describe('Global ValidationPipe (e2e)', () => {
       'preserves the required $field message',
       async ({ field, payload }) => {
         const body = await pipeError(payload);
+        const messageMatcher: unknown = expect.arrayContaining([
+          `${field} should not be null or undefined`,
+        ]);
         expect(body).toMatchObject({
           statusCode: 400,
-          message: expect.arrayContaining([
-            `${field} should not be null or undefined`,
-          ]),
+          message: messageMatcher,
         });
       },
     );
@@ -244,9 +247,10 @@ describe('Global ValidationPipe (e2e)', () => {
       'preserves the invalid $field type message',
       async ({ field, value, message }) => {
         const body = await pipeError({ ...validPayload, [field]: value });
+        const messageMatcher: unknown = expect.arrayContaining([message]);
         expect(body).toMatchObject({
           statusCode: 400,
-          message: expect.arrayContaining([message]),
+          message: messageMatcher,
         });
       },
     );
@@ -269,13 +273,14 @@ describe('Global ValidationPipe (e2e)', () => {
         extra: { rawMarker },
       };
       const body = await pipeError(payload);
+      const messageMatcher: unknown = expect.arrayContaining([
+        'label must be a string',
+        'property extra should not exist',
+      ]);
       expect(body).toEqual({
         statusCode: 400,
         error: 'Bad Request',
-        message: expect.arrayContaining([
-          'label must be a string',
-          'property extra should not exist',
-        ]),
+        message: messageMatcher,
       });
       for (const sensitiveValue of [password, token, rawMarker]) {
         expect(JSON.stringify(body)).not.toContain(sensitiveValue);

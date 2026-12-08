@@ -9,13 +9,15 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 
 **Current work package:** R0-02 — Engineering Tooling (in progress)
 
+ET-01 through ET-05 are complete. ET-06 — TypeScript & Code Quality is in progress and requires final sign-off. R0 remains in progress; R1 has not started.
+
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
 | Area | Current status |
 | --- | --- |
 | Frontend | React/Vite/Tailwind scaffold; development server, build and lint verified |
-| Backend | NestJS/ESM scaffold; development server, build, lint, starter unit and E2E tests verified |
-| Monorepo | npm Workspaces and root scripts configured; combined development startup pending explicit verification |
+| Backend | NestJS/ESM foundation with environment validation, global request validation, exception handling, structured logging and Swagger/OpenAPI |
+| Monorepo | npm Workspaces and root scripts configured; combined development startup verified during R0-01 |
 | Database | Existing MiniJira physical schema deployed and structurally verified; Document 06 v1.0 approved |
 | Prisma | Database First and migration baseline design approved; runtime integration and baseline execution not yet completed |
 | Business features | Not implemented in this bootstrap |
@@ -34,7 +36,7 @@ The current UI and API responses are bootstrap smoke checks, not production feat
 | Testing | Vitest, Supertest (backend); integration and frontend testing to be added in the relevant phases |
 | Code quality | ESLint (frontend), Oxlint (backend), Prettier (backend) |
 | Development tooling | Concurrently |
-| Planned API/security tooling | Swagger, JWT |
+| API documentation / planned authentication | Swagger/OpenAPI foundation implemented; JWT authentication not implemented |
 | Planned infrastructure | Docker, Docker Compose, GitHub Actions |
 
 Dependency versions are managed by the workspace `package.json` files and the root `package-lock.json`.
@@ -161,26 +163,40 @@ Run these commands from the repository root.
 | `npm run lint` | Lint both workspaces |
 | `npm run lint:web` | Run frontend ESLint |
 | `npm run lint:api` | Run backend Oxlint |
+| `npm run typecheck` | Typecheck both workspaces without emitting JavaScript or declarations |
+| `npm run typecheck:web` | Typecheck React application and Vite configuration through the existing project references |
+| `npm run typecheck:api` | Typecheck backend source, unit/E2E tests and both Vitest configuration files |
 | `npm run test` | Run the configured backend Vitest test suite |
 | `npm run test:e2e` | Run backend E2E tests |
 | `npm run test:cov` | Run backend tests with coverage |
-| `npm run format` | Format backend source and test files with Prettier (writes files) |
+| `npm run format` | Format backend source, tests and Vitest configuration files with Prettier (writes files) |
+| `npm run format:check` | Check the same backend formatting scope without modifying files |
 
 Frontend automated tests and a separate integration test command are not configured in the current bootstrap.
 
 ## Testing and validation
 
-For the current scaffold, run the following from the root:
+Run the following quality checks from the root:
 
 ```bash
+npm run typecheck
 npm run build
 npm run lint
+npm run format:check
 npm run test
 npm run test:e2e
 npm run test:cov
 ```
 
-The existing backend tests cover starter behavior only. Passing these checks does not establish that business features, database constraints, concurrency behavior, recovery, or deployment have been tested.
+Backend tests cover the scaffold, environment validation, request validation, exception handling, request IDs, structured logging and Swagger exposure/contracts. ET-05 evidence records 175 unit and 98 E2E tests; coverage was 100% on the five files measured by the unit suite, not the entire backend. Run the suites affected by a change; avoid repeating the unit suite through both `test` and `test:cov` when one run is sufficient. Passing foundation checks does not establish that business features, database constraints, concurrency behavior, recovery, or deployment have been tested.
+
+Both lint commands reject errors and warnings. Backend lint includes source, tests and both Vitest configurations. Frontend ESLint separates browser application globals from Node tooling globals. TypeScript suppression directives must follow AGENTS.md: `@ts-ignore` and `@ts-nocheck` are prohibited; `@ts-expect-error` requires a description and a justified negative type test or an explicitly approved exception. A description alone does not grant approval.
+
+API TypeScript retains NodeNext, ESM, decorator metadata, strict mode and the existing `strictPropertyInitialization: false` setting for DTOs. Frontend App/Node projects explicitly enable strict mode. Advanced strictness flags and typed frontend ESLint have not been added in ET-06.
+
+### API documentation
+
+In development and test environments, Swagger UI is available at `/api/docs` and OpenAPI JSON at `/api/docs-json`. The document uses OpenAPI 3.0.x and version `0.1.0`. YAML is not exposed. Production does not mount Swagger UI, JSON or assets. The bearer JWT scheme documents future authenticated endpoints; it does not implement authentication or impose global security requirements.
 
 When database-dependent tests are introduced, verify the target environment first and use an isolated test database. Never use the protected MiniJira database for automated tests.
 
@@ -198,6 +214,8 @@ The approved strategy is Database First. Prisma and DBML must reflect the approv
 - Do not commit real environment files, credentials, or database backups.
 
 See the root `AGENTS.md`, Document 06 and Document 06D for the full safety and approval rules. No database setup or migration command is required to run the current application scaffold.
+
+Prisma remains DESIGN ONLY. R0 completion is subject to DEC-02A, including isolated baseline validation and separately authorized registration on MiniJira; completing engineering tooling alone does not close R0.
 
 ## Project documentation
 

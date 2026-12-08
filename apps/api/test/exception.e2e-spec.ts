@@ -108,12 +108,14 @@ function expectContract(
   expect(Object.keys(body).sort()).toEqual(
     ['statusCode', 'code', 'message', 'timestamp', 'requestId'].sort(),
   );
+  const timestampMatcher: unknown = expect.any(String);
+  const requestIdMatcher: unknown = expect.stringMatching(uuidV4Pattern);
   expect(body).toEqual({
     statusCode,
     code,
     message,
-    timestamp: expect.any(String),
-    requestId: expect.stringMatching(uuidV4Pattern),
+    timestamp: timestampMatcher,
+    requestId: requestIdMatcher,
   });
   const timestamp = requireString(body.timestamp);
   const requestId = requireString(body.requestId);
@@ -188,10 +190,11 @@ describe('Exception handling and JSON logs (e2e)', () => {
     if (!entry) {
       throw new Error('Expected one HTTP exception log');
     }
+    const timestampMatcher: unknown = expect.any(Number);
     expect(entry).toMatchObject({
       level,
       context: 'GlobalExceptionFilter',
-      timestamp: expect.any(Number),
+      timestamp: timestampMatcher,
     });
     expect(entry.message).toEqual({
       event: 'http_exception',

@@ -14,10 +14,14 @@
     "lint": "npm run lint --workspaces",
     "lint:web": "npm run lint -w apps/web",
     "lint:api": "npm run lint -w apps/api",
+    "typecheck": "npm run typecheck --workspaces",
+    "typecheck:web": "npm run typecheck -w apps/web",
+    "typecheck:api": "npm run typecheck -w apps/api",
     "test": "npm run test -w apps/api",
     "test:e2e": "npm run test:e2e -w apps/api",
     "test:cov": "npm run test:cov -w apps/api",
-    "format": "npm run format -w apps/api"
+    "format": "npm run format -w apps/api",
+    "format:check": "npm run format:check -w apps/api"
   },
   "keywords": [],
   "author": "",

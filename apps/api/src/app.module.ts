@@ -15,4 +15,4 @@ import { validateEnvironment } from './config/env.validation.js';
   controllers: [AppController],
   providers: [AppService],
 })
-export class AppModule { }
+export class AppModule {}
