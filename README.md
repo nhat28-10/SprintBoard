@@ -9,7 +9,7 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 
 **Current work package:** R0-02 — Engineering Tooling (6/10 DONE)
 
-ET-01 through ET-06 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026. ET-07 — Docker & Docker Compose is IN PROGRESS. R0 remains open and R1 has not started.
+ET-01 through ET-06 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026. ET-07 — Docker & Docker Compose is IN PROGRESS, pending final sign-off. R0 remains open and R1 has not started.
 
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
@@ -37,8 +37,8 @@ The current UI and API responses are bootstrap smoke checks, not production feat
 | Code quality | ESLint (frontend), Oxlint (backend), Prettier (backend) |
 | Development tooling | Concurrently |
 | API documentation / planned authentication | Swagger/OpenAPI foundation implemented; JWT authentication not implemented |
-| Local build runtime | Docker, Node.js 24 Debian slim (API), Nginx (Web) |
-| Planned infrastructure | Docker Compose, GitHub Actions |
+| Local build runtime | Docker, Docker Compose, Node.js 24 Debian slim (API), Nginx (Web) |
+| Planned infrastructure | GitHub Actions |
 
 Dependency versions are managed by the workspace `package.json` files and the root `package-lock.json`.
 
@@ -148,6 +148,42 @@ npm run start
 
 The build command compiles both workspaces. The start command runs the compiled NestJS backend only; it does not host the frontend or constitute a production deployment. The frontend build output is located at `apps/web/dist/`.
 
+### Run both applications with Docker Compose
+
+Use `npm run dev` for native development with live reload. For a production-like local run, use Docker Desktop in Linux container mode or Docker Engine on Linux with the Compose CLI. Run the following commands from the repository root. Compose builds both images and starts the API and Web independently on the project's default network. Local PostgreSQL requires separate approval.
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+```
+
+Use `docker compose up --build` to follow startup in the foreground. On Compose versions supporting `--wait`, use `docker compose up --build -d --wait` to wait for both services to become healthy.
+
+| Service | Local URL | Container port | Host port override |
+| --- | --- | --- | --- |
+| API | http://127.0.0.1:3000/ | 3000 | `API_HOST_PORT` |
+| Web | http://127.0.0.1:5173/ | 8080 | `WEB_HOST_PORT` |
+
+Both ports bind to loopback. If native or standalone services occupy a port, set the corresponding variable in your shell before running Compose. For example, in PowerShell set `$env:API_HOST_PORT = "3001"` and `$env:WEB_HOST_PORT = "5174"`. Use the new host ports in your browser. Close that shell to discard the overrides.
+
+The API runs with `NODE_ENV=production` and `PORT=3000`. Swagger stays disabled. Each container checks its own `GET /` using Node.js fetch (API, HTTP 200) or BusyBox wget (Web). Checks run every 15 seconds after startup with a 5-second timeout, a 10-second startup grace period and 3 retries. Expect periodic requests in the logs.
+
+```bash
+docker compose logs -f
+docker compose logs -f api
+docker compose logs -f web
+```
+
+Press `Ctrl+C` to leave a log stream. Run `docker compose up --build -d` again after source or build changes. A restart reuses the existing containers.
+
+| Command | Effect on this Compose project |
+| --- | --- |
+| `docker compose restart` | Restart the services with their existing configuration |
+| `docker compose stop` | Stop both containers and keep them for later |
+| `docker compose start` | Start previously stopped containers |
+| `docker compose down` | Remove the project containers and default network, keeping the images |
+
 ### Run the built applications with Docker
 
 Keep using `npm run dev` for native development with live reload. For a local check of the compiled applications, use Docker Engine in Linux container mode. Run each pair of commands independently from the repository root. Both builds run `npm ci` against the root lockfile inside Docker. No host installation of dependencies or database is required.
@@ -173,7 +209,7 @@ docker stop sprintboard-web
 docker rm sprintboard-web
 ```
 
-Docker Compose is planned for ET-07.2. Local PostgreSQL requires separate approval.
+These standalone containers are managed separately from Compose. Use different host ports if running both workflows at once.
 
 ## Root scripts
 

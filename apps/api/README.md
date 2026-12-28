@@ -23,7 +23,7 @@
 
 ## Description
 
-SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. ET-06 is DONE with final sign-off on 25/12/2026. ET-07 is IN PROGRESS and R0-02 stands at 6/10 DONE. R0 remains open and R1 has not started. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
+SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. ET-06 is DONE with final sign-off on 25/12/2026. ET-07 is IN PROGRESS, pending final sign-off. R0-02 stands at 6/10 DONE. R0 remains open and R1 has not started. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
 
 ## Project setup
 
@@ -61,7 +61,20 @@ docker stop sprintboard-api
 docker rm sprintboard-api
 ```
 
-See the [root Docker instructions](../../README.md#run-the-built-applications-with-docker) for the Web image and port mappings. Compose is planned for ET-07.2. Local PostgreSQL requires separate approval.
+## Run the API and Web with Docker Compose
+
+For both local production-like builds, use Docker Desktop or Docker Engine with Linux containers and the Compose CLI. Stop your standalone containers first if they occupy the default ports, or set `API_HOST_PORT` and `WEB_HOST_PORT` in your shell. Run from the repository root.
+
+```bash
+docker compose config --quiet
+docker compose up --build -d
+docker compose ps
+docker compose logs -f api
+```
+
+The API at http://127.0.0.1:3000/ keeps `NODE_ENV=production` and internal `PORT=3000` even when the host port changes. Swagger is disabled. Node.js fetch checks for HTTP 200 on `GET /`. Nginx serves http://127.0.0.1:5173/ from port 8080 and wget checks its root page. Local PostgreSQL requires separate approval.
+
+Press `Ctrl+C` to leave the logs. Repeat `docker compose up --build -d` after source changes. Use `docker compose stop` to pause work or `docker compose down` to remove both containers and their network. See the [root Compose guide](../../README.md#run-both-applications-with-docker-compose) for port overrides, health timing and lifecycle commands.
 
 ## Run tests
 
