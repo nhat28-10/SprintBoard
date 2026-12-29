@@ -23,7 +23,9 @@
 
 ## Description
 
-SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. ET-06 is DONE with final sign-off on 25/12/2026. ET-07 is IN PROGRESS, pending final sign-off. R0-02 stands at 6/10 DONE. R0 remains open and R1 has not started. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
+SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. The approved product scope remains 22 modules and 170 planned features. Business feature implementation has not started.
+
+R0-02 — Engineering Tooling is IN PROGRESS (7/10 DONE). ET-01 through ET-07 are DONE. ET-06 received final sign-off on 25/12/2026 and ET-07 on 28/12/2026. ET-08 — Testing Infrastructure is IN PROGRESS. ET-08.1 awaits review. ET-09 and ET-10 are pending. R0 remains open and R1 has not started.
 
 ## Project setup
 
@@ -87,9 +89,16 @@ $ npm run test
 # e2e tests
 $ npm run test:e2e
 
-# test coverage
+# unit coverage (use instead of npm run test)
 $ npm run test:cov
 ```
+
+- Place unit tests beside their implementation in `src/**/*.spec.ts`. Mock repositories and external services.
+- Use `test/**/*.e2e-spec.ts` for Supertest suites. Keep fixtures under `test/`. Reserve `test/integration/**/*.integration-spec.ts` for future integration tests.
+- Both Vitest configurations disable Vite environment files and set `NODE_ENV=test`, `PORT=3000` and the runner flag `SPRINTBOARD_AUTOMATED_TEST=true` before imports. The flag tells NestJS to ignore `.env` even when tests simulate development or production. Leave it unset during normal startup. Restore overrides after each test or suite.
+- Test database isolation is DESIGN ONLY. Environment settings do not prevent database connections. Never use MiniJira for automated tests.
+
+Only `test:cov` requests V8 coverage. It measures `src/**/*.ts`, including unimported files, except `src/main.ts` (verified separately at startup), unit specs and declarations. E2E tests run separately and do not contribute to unit metrics. Read the text summary in the terminal or open `coverage/index.html` and `coverage/lcov.info` under `apps/api`. No hard thresholds apply.
 
 ## Quality checks
 

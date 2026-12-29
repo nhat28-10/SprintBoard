@@ -125,7 +125,7 @@ describe('Global ValidationPipe (e2e)', () => {
   });
 
   afterEach(async () => {
-    await app.close();
+    await app?.close();
   });
 
   it('VT-01: accepts a valid payload with HTTP 201 and preserves its data', async () => {

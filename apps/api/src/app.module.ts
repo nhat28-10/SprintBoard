@@ -9,6 +9,8 @@ import { validateEnvironment } from './config/env.validation.js';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: '.env',
+      // Tests can simulate any NODE_ENV without loading local configuration.
+      ignoreEnvFile: process.env.SPRINTBOARD_AUTOMATED_TEST === 'true',
       validate: validateEnvironment,
     }),
   ],

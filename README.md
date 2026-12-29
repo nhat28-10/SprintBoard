@@ -7,9 +7,9 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 **Current phase:** R0 — Engineering Bootstrap  
 **Completed work package:** R0-01 — Repository Bootstrap (DONE)
 
-**Current work package:** R0-02 — Engineering Tooling (6/10 DONE)
+**Current work package:** R0-02 — Engineering Tooling (IN PROGRESS, 7/10 DONE)
 
-ET-01 through ET-06 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026. ET-07 — Docker & Docker Compose is IN PROGRESS, pending final sign-off. R0 remains open and R1 has not started.
+ET-01 through ET-07 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026 and ET-07 — Docker & Docker Compose on 28/12/2026. ET-08 — Testing Infrastructure is IN PROGRESS. ET-08.1 awaits review. ET-09 and ET-10 are pending. R0 remains open and R1 has not started.
 
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
@@ -230,9 +230,9 @@ Run these commands from the repository root.
 | `npm run typecheck` | Typecheck both workspaces without emitting JavaScript or declarations |
 | `npm run typecheck:web` | Typecheck React application and Vite configuration through the existing project references |
 | `npm run typecheck:api` | Typecheck backend source, unit/E2E tests and both Vitest configuration files |
-| `npm run test` | Run the configured backend Vitest test suite |
+| `npm run test` | Run backend unit tests |
 | `npm run test:e2e` | Run backend E2E tests |
-| `npm run test:cov` | Run backend tests with coverage |
+| `npm run test:cov` | Run backend unit tests with V8 coverage |
 | `npm run format` | Format backend source, tests and Vitest configuration files with Prettier (writes files) |
 | `npm run format:check` | Check the same backend formatting scope without modifying files |
 
@@ -247,10 +247,15 @@ npm run typecheck
 npm run build
 npm run lint
 npm run format:check
-npm run test
+npm run test       # or npm run test:cov for unit coverage
 npm run test:e2e
-npm run test:cov
 ```
+
+Under `apps/api`, place unit tests beside their source (`src/**/*.spec.ts`) and E2E tests in `test/**/*.e2e-spec.ts`. Reserve `test/integration/**/*.integration-spec.ts` for future integration tests. Mock repositories and external services in unit tests.
+
+Both suites start with `NODE_ENV=test` and `PORT=3000`. Vite and NestJS skip local environment files. Test database isolation is DESIGN ONLY. These settings do not guard database connections. Never use MiniJira for automated tests.
+
+Unit coverage includes unimported TypeScript under `src/` except bootstrap, unit specs and declarations. E2E execution does not contribute. See the terminal summary and HTML/LCOV reports in `apps/api/coverage/`. No hard thresholds apply.
 
 Backend tests cover the scaffold, environment validation, request validation, exception handling, request IDs, structured logging and Swagger exposure/contracts. ET-05 evidence records 175 unit and 98 E2E tests; coverage was 100% on the five files measured by the unit suite, not the entire backend. Run the suites affected by a change; avoid repeating the unit suite through both `test` and `test:cov` when one run is sufficient. Passing foundation checks does not establish that business features, database constraints, concurrency behavior, recovery, or deployment have been tested.
 
