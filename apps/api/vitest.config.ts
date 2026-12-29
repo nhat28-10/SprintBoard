@@ -20,6 +20,12 @@ export default defineConfig({
       exclude: ['src/main.ts', '**/*.spec.ts', '**/*.d.ts'],
       reporter: ['text', 'html', 'lcov'],
       reportsDirectory: './coverage',
+      thresholds: {
+        statements: 75,
+        branches: 90,
+        functions: 65,
+        lines: 75,
+      },
     },
   },
 });

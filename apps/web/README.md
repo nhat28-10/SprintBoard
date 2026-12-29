@@ -7,6 +7,14 @@ Currently, two official plugins are available:
 - [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
 - [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
 
+## Testing
+
+From the repository root, run `npm run test:web` or `npm run test:cov:web` for the same tests with V8 coverage. From `apps/web`, use `npm run test` or `npm run test:cov`. Vitest runs `src/**/*.test.{ts,tsx}` once in Node and skips local environment files.
+
+The smoke test uses React's `renderToStaticMarkup` to check the main heading. It does not exercise browser mounting, CSS, accessibility, interactions, navigation or API calls. DOM tests with React Testing Library are future work.
+
+Coverage includes `src/**/*.{ts,tsx}` except `src/main.tsx`, tests and declarations. See the terminal summary, `coverage/index.html` and `coverage/lcov.info`. No Web threshold applies.
+
 ## React Compiler
 
 The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).

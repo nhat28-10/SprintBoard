@@ -9,7 +9,7 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 
 **Current work package:** R0-02 — Engineering Tooling (IN PROGRESS, 7/10 DONE)
 
-ET-01 through ET-07 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026 and ET-07 — Docker & Docker Compose on 28/12/2026. ET-08 — Testing Infrastructure is IN PROGRESS. ET-08.1 awaits review. ET-09 and ET-10 are pending. R0 remains open and R1 has not started.
+ET-01 through ET-07 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026 and ET-07 — Docker & Docker Compose on 28/12/2026. ET-08 — Testing Infrastructure is IN PROGRESS. ET-08.1 is ACCEPTED and ET-08.2 awaits review. ET-09 and ET-10 are pending. R0 remains open and R1 has not started.
 
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
@@ -33,7 +33,7 @@ The current UI and API responses are bootstrap smoke checks, not production feat
 | Backend | NestJS, TypeScript, ES Modules (ESM), Express, REST API |
 | Database (approved design) | PostgreSQL, Prisma ORM (7.x stable target; exact version to be verified and pinned) |
 | Architecture | Modular Monolith, npm Workspaces |
-| Testing | Vitest, Supertest (backend); integration and frontend testing to be added in the relevant phases |
+| Testing | Vitest (API and Web), Supertest (API E2E), React static rendering (Web) |
 | Code quality | ESLint (frontend), Oxlint (backend), Prettier (backend) |
 | Development tooling | Concurrently |
 | API documentation / planned authentication | Swagger/OpenAPI foundation implemented; JWT authentication not implemented |
@@ -230,13 +230,17 @@ Run these commands from the repository root.
 | `npm run typecheck` | Typecheck both workspaces without emitting JavaScript or declarations |
 | `npm run typecheck:web` | Typecheck React application and Vite configuration through the existing project references |
 | `npm run typecheck:api` | Typecheck backend source, unit/E2E tests and both Vitest configuration files |
-| `npm run test` | Run backend unit tests |
+| `npm run test` | Run API unit tests, then Web tests |
+| `npm run test:api` | Run API unit tests only |
+| `npm run test:web` | Run Web tests only |
 | `npm run test:e2e` | Run backend E2E tests |
-| `npm run test:cov` | Run backend unit tests with V8 coverage |
+| `npm run test:cov` | Run API unit tests with V8 coverage and global thresholds |
+| `npm run test:cov:web` | Run Web tests with V8 coverage |
+| `npm run test:all` | Run API unit tests, Web tests and API E2E tests in order |
 | `npm run format` | Format backend source, tests and Vitest configuration files with Prettier (writes files) |
 | `npm run format:check` | Check the same backend formatting scope without modifying files |
 
-Frontend automated tests and a separate integration test command are not configured in the current bootstrap.
+Combined commands stop on the first failure. PostgreSQL integration testing on an isolated database remains DESIGN ONLY.
 
 ## Testing and validation
 
@@ -247,15 +251,18 @@ npm run typecheck
 npm run build
 npm run lint
 npm run format:check
-npm run test       # or npm run test:cov for unit coverage
-npm run test:e2e
+npm run test:all
 ```
 
 Under `apps/api`, place unit tests beside their source (`src/**/*.spec.ts`) and E2E tests in `test/**/*.e2e-spec.ts`. Reserve `test/integration/**/*.integration-spec.ts` for future integration tests. Mock repositories and external services in unit tests.
 
 Both suites start with `NODE_ENV=test` and `PORT=3000`. Vite and NestJS skip local environment files. Test database isolation is DESIGN ONLY. These settings do not guard database connections. Never use MiniJira for automated tests.
 
-Unit coverage includes unimported TypeScript under `src/` except bootstrap, unit specs and declarations. E2E execution does not contribute. See the terminal summary and HTML/LCOV reports in `apps/api/coverage/`. No hard thresholds apply.
+API unit coverage includes unimported TypeScript under `src/` except bootstrap, unit specs and declarations. E2E execution does not contribute. See the terminal summary and HTML/LCOV reports in `apps/api/coverage/`. Global minimums are 75% statements, 90% branches, 65% functions and 75% lines.
+
+Under `apps/web`, Vitest runs `src/**/*.test.{ts,tsx}` in Node with local environment files disabled. The [static rendering smoke test](apps/web/src/app/App.test.tsx) checks the SprintBoard heading inside the main content. Browser mounting, styles, accessibility, interactions, routing and API integration remain outside its scope. React Testing Library and DOM testing are future work.
+
+Web coverage includes TypeScript and TSX under `src/` except browser bootstrap, tests and declarations. It produces terminal, HTML and LCOV reports in the Web workspace (`apps/web/coverage/` for files) without a threshold. For full checks with coverage, replace `test:all` with `test:cov`, `test:cov:web` and `test:e2e` to run each suite once.
 
 Backend tests cover the scaffold, environment validation, request validation, exception handling, request IDs, structured logging and Swagger exposure/contracts. ET-05 evidence records 175 unit and 98 E2E tests; coverage was 100% on the five files measured by the unit suite, not the entire backend. Run the suites affected by a change; avoid repeating the unit suite through both `test` and `test:cov` when one run is sufficient. Passing foundation checks does not establish that business features, database constraints, concurrency behavior, recovery, or deployment have been tested.
 
