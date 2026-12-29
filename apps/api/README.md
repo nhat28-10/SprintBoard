@@ -23,7 +23,7 @@
 
 ## Description
 
-SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. R0 and R0-02 remain in progress; ET-06 requires final sign-off. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
+SprintBoard backend uses NestJS, TypeScript, ESM and the Express adapter. The current foundation includes environment validation, request validation, exception handling, structured logging and Swagger/OpenAPI. ET-06 is DONE with final sign-off on 25/12/2026. ET-07 is IN PROGRESS and R0-02 stands at 6/10 DONE. R0 remains open and R1 has not started. The approved product scope remains 22 modules and 170 planned features; business feature implementation has not started.
 
 ## Project setup
 
@@ -41,6 +41,27 @@ $ npm run start:dev
 # production mode
 $ npm run start:prod
 ```
+
+## Run the compiled API with Docker
+
+Use `npm run dev` at the repository root for native development. To check the production build with Linux containers, run these commands from the same root.
+
+```bash
+docker build -f apps/api/Dockerfile -t sprintboard-api:et-07.1 .
+docker run -d --name sprintboard-api -p 127.0.0.1:3000:3000 sprintboard-api:et-07.1
+curl http://127.0.0.1:3000/
+```
+
+The build uses the root lockfile and a separate production dependency install for the API workspace. Node.js 24 runs `node dist/main.js` as the unprivileged `node` user with `NODE_ENV=production` and `PORT=3000`. Use `GET /` for the HTTP health check. Expect `Hello World!` and no Swagger routes. No local environment file or database is needed.
+
+After checking the response, remove only the container created above and retain the image.
+
+```bash
+docker stop sprintboard-api
+docker rm sprintboard-api
+```
+
+See the [root Docker instructions](../../README.md#run-the-built-applications-with-docker) for the Web image and port mappings. Compose is planned for ET-07.2. Local PostgreSQL requires separate approval.
 
 ## Run tests
 

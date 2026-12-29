@@ -7,9 +7,9 @@ SprintBoard is a Jira-inspired project management platform built as a personal f
 **Current phase:** R0 — Engineering Bootstrap  
 **Completed work package:** R0-01 — Repository Bootstrap (DONE)
 
-**Current work package:** R0-02 — Engineering Tooling (in progress)
+**Current work package:** R0-02 — Engineering Tooling (6/10 DONE)
 
-ET-01 through ET-05 are complete. ET-06 — TypeScript & Code Quality is in progress and requires final sign-off. R0 remains in progress; R1 has not started.
+ET-01 through ET-06 are DONE. ET-06 — TypeScript & Code Quality received final sign-off on 25/12/2026. ET-07 — Docker & Docker Compose is IN PROGRESS. R0 remains open and R1 has not started.
 
 The approved product scope covers 22 modules and 170 features (F001–F170). This is the planned scope, not a list of implemented features.
 
@@ -37,7 +37,8 @@ The current UI and API responses are bootstrap smoke checks, not production feat
 | Code quality | ESLint (frontend), Oxlint (backend), Prettier (backend) |
 | Development tooling | Concurrently |
 | API documentation / planned authentication | Swagger/OpenAPI foundation implemented; JWT authentication not implemented |
-| Planned infrastructure | Docker, Docker Compose, GitHub Actions |
+| Local build runtime | Docker, Node.js 24 Debian slim (API), Nginx (Web) |
+| Planned infrastructure | Docker Compose, GitHub Actions |
 
 Dependency versions are managed by the workspace `package.json` files and the root `package-lock.json`.
 
@@ -146,6 +147,33 @@ npm run start
 ```
 
 The build command compiles both workspaces. The start command runs the compiled NestJS backend only; it does not host the frontend or constitute a production deployment. The frontend build output is located at `apps/web/dist/`.
+
+### Run the built applications with Docker
+
+Keep using `npm run dev` for native development with live reload. For a local check of the compiled applications, use Docker Engine in Linux container mode. Run each pair of commands independently from the repository root. Both builds run `npm ci` against the root lockfile inside Docker. No host installation of dependencies or database is required.
+
+```bash
+docker build -f apps/api/Dockerfile -t sprintboard-api:et-07.1 .
+docker run -d --name sprintboard-api -p 127.0.0.1:3000:3000 sprintboard-api:et-07.1
+
+docker build -f apps/web/Dockerfile -t sprintboard-web:et-07.1 .
+docker run -d --name sprintboard-web -p 127.0.0.1:5173:8080 sprintboard-web:et-07.1
+```
+
+- Open http://127.0.0.1:3000/ to check for `Hello World!`. The API defaults to `NODE_ENV=production` and `PORT=3000`. Swagger is disabled.
+- Open http://127.0.0.1:5173/ to check the UI. Nginx serves the Vite build on container port 8080. Both runtimes use non-root users.
+- If a host port is busy, change only the host port in `-p`, for example `127.0.0.1:5174:8080`. Rebuild and recreate the relevant container after source changes.
+
+Stop and remove only the containers you created above. This keeps the images for reuse.
+
+```bash
+docker stop sprintboard-api
+docker rm sprintboard-api
+docker stop sprintboard-web
+docker rm sprintboard-web
+```
+
+Docker Compose is planned for ET-07.2. Local PostgreSQL requires separate approval.
 
 ## Root scripts
 
@@ -263,3 +291,5 @@ Environment variables are managed separately for each workspace.
 Create local `.env` files manually when needed. This project documents its environment variables in README.md instead of maintaining `.env.example` files.
 
 Never commit actual environment files or credentials. Variables prefixed with `VITE_` must not contain secrets.
+
+Docker builds exclude local environment files. The current UI does not consume `VITE_API_BASE_URL`. Vite embeds public settings at build time, so use a browser-accessible URL when integrating the API. Runtime variables passed to Nginx cannot change the compiled bundle.
